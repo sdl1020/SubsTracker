@@ -1,25 +1,13 @@
-import { getConfig } from '../data/config.js';
-import { verifyJWT } from '../core/auth.js';
-import { getCookieValue } from './utils.js';
-import { loginPage, adminPage, configPage, dashboardPage } from '../views/pages.js';
+import { getUserFromRequest } from './handlers/auth.js';
+import { loginPage, adminPage, configPage, dashboardPage, notifyLogsPage } from '../views/pages.js';
 
 async function handleAdminRequest(request, env) {
   try {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    console.log('[管理页面] 访问路径:', pathname);
-
-    const token = getCookieValue(request.headers.get('Cookie'), 'token');
-    console.log('[管理页面] Token存在:', !!token);
-
-    const config = await getConfig(env);
-    const user = token ? await verifyJWT(token, config.JWT_SECRET) : null;
-
-    console.log('[管理页面] 用户验证结果:', !!user);
-
+    const { user } = await getUserFromRequest(request, env);
     if (!user) {
-      console.log('[管理页面] 用户未登录，重定向到登录页面');
       return new Response('', {
         status: 302,
         headers: { 'Location': '/' }
@@ -34,6 +22,12 @@ async function handleAdminRequest(request, env) {
 
     if (pathname === '/admin/dashboard') {
       return new Response(dashboardPage(), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+      });
+    }
+
+    if (pathname === '/admin/notify-logs') {
+      return new Response(notifyLogsPage, {
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
       });
     }

@@ -5,6 +5,7 @@ const DEFAULT_CONFIG = {
   ADMIN_PASSWORD: 'password',
   TG_BOT_TOKEN: '',
   TG_CHAT_ID: '',
+  TG_TOPIC_ID: '',
   NOTIFYX_API_KEY: '',
   WEBHOOK_URL: '',
   WEBHOOK_METHOD: 'POST',
@@ -24,7 +25,7 @@ const DEFAULT_CONFIG = {
   BARK_IS_ARCHIVE: 'false',
   ENABLED_NOTIFIERS: ['notifyx'],
   THEME_MODE: 'system',
-  TIMEZONE: 'UTC',
+  TIMEZONE: 'Asia/Shanghai',
   NOTIFICATION_HOURS: [],
   THIRD_PARTY_API_TOKEN: '',
   DEBUG_LOGS: false,
@@ -34,7 +35,13 @@ const DEFAULT_CONFIG = {
   SERVERCHAN_SENDKEY: '',
   PUSHPLUS_TOKEN: '',
   PUSHPLUS_TOPIC: '',
-  PUSHPLUS_CHANNEL: ''
+  PUSHPLUS_CHANNEL: '',
+  NTFY_SERVER: 'https://ntfy.sh',
+  NTFY_TOPIC: '',
+  NTFY_TOKEN: '',
+  WPUSH_APIKEY: '',
+  WPUSH_CHANNEL: '',
+  WPUSH_TOPIC_CODE: ''
 };
 
 async function getConfig(env) {
@@ -43,8 +50,17 @@ async function getConfig(env) {
     throw new Error('KV存储未绑定');
   }
   const data = await env.SUBSCRIPTIONS_KV.get('config');
-  console.log('[配置] 从KV读取配置:', data ? '成功' : '空配置');
-  const config = data ? JSON.parse(data) : {};
+  let config = {};
+  if (data) {
+    try {
+      const parsed = JSON.parse(data);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        config = parsed;
+      }
+    } catch (err) {
+      console.error('[配置] KV 配置 JSON 解析失败，回退默认配置:', err);
+    }
+  }
 
   let jwtSecret = config.JWT_SECRET;
   if (!jwtSecret) {
@@ -61,25 +77,6 @@ async function getConfig(env) {
   };
 }
 
-async function updateConfig(env, newConfig) {
-  const config = await getConfig(env);
-  const updatedConfig = {
-    ...config,
-    ADMIN_USERNAME: newConfig.ADMIN_USERNAME || config.ADMIN_USERNAME,
-    ADMIN_PASSWORD: newConfig.ADMIN_PASSWORD || config.ADMIN_PASSWORD,
-    THEME_MODE: newConfig.THEME_MODE || 'system',
-    TIMEZONE: newConfig.TIMEZONE || config.TIMEZONE || 'UTC',
-    SHOW_LUNAR: newConfig.SHOW_LUNAR === true,
-    NOTIFYX_API_KEY: newConfig.NOTIFYX_API_KEY || '',
-    RESEND_API_KEY: newConfig.RESEND_API_KEY || '',
-    THIRD_PARTY_API_TOKEN: newConfig.THIRD_PARTY_API_TOKEN || '',
-    DEBUG_LOGS: newConfig.DEBUG_LOGS === true
-  };
-
-  await env.SUBSCRIPTIONS_KV.put('config', JSON.stringify(updatedConfig));
-  return updatedConfig;
-}
-
 async function setConfig(env, config) {
   await putKVJson(env, 'config', config);
 }
@@ -87,6 +84,5 @@ async function setConfig(env, config) {
 export {
   DEFAULT_CONFIG,
   getConfig,
-  updateConfig,
   setConfig
 };
